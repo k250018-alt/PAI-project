@@ -17,7 +17,7 @@ MODEL_CACHE_PATH = os.path.join(os.path.dirname(__file__), "..", "model", "train
 
 class Sorter:
     def find_runs(self, cards):
-        """Finds sets of same rank (name preserved for compatibility)."""
+        """ find sets of same rank """
         runs = {}
         for card in cards:
             number = int(card[1:])
@@ -27,7 +27,7 @@ class Sorter:
         return valid_runs, invalid_runs
 
     def find_suits(self, cards):
-        """Finds sequences of consecutive ranks in the same suit."""
+        """finds sequences of consecutive ranks in the same suit."""
         suit_groups = {}
         for card in cards:
             suit_groups.setdefault(card[0], []).append(int(card[1:]))
@@ -53,7 +53,7 @@ class Sorter:
 
     @staticmethod
     def calculate_cards_deadwood(cards: list) -> int:
-        """Calculates optimal deadwood across both Sets-first and Sequences-first paths."""
+        """  tells besst deadwood  by testing sets first then sequencing and give the lesser value  """
         if not cards:
             return 0
         sorter = Sorter()
@@ -73,7 +73,7 @@ class Sorter:
 
     @staticmethod
     def analyze_hand_melds(cards: list) -> dict:
-        """Full structural hand analysis: melds, deadwood, pairs, connectors, and outs."""
+        """breaks down the hand into melds, leftover deadwood, pairs, and possible draws"""
         if not cards:
             return {
                 'sets': [], 'seqs': [], 'unmelded': [], 'deadwood': 0,
@@ -135,7 +135,7 @@ class Sorter:
 
 
 class AIRandomForestEngine:
-    """Random Forest model integration for AI decisions."""
+    """4 random forest models for each decision"""
     def __init__(self):
         self.draw_model = Randomforest(min_split=4, depth=8, N_trees=10)
         self.discard_model = Randomforest(min_split=4, depth=8, N_trees=10)
@@ -150,7 +150,7 @@ class AIRandomForestEngine:
         self._load_or_train()
 
     def _load_or_train(self):
-        """Loads cached models if available, otherwise trains on extended datasets and caches."""
+        """ for loading saved models from disk so we can save the hassle of retraining """
         if os.path.exists(MODEL_CACHE_PATH):
             try:
                 with open(MODEL_CACHE_PATH, "rb") as f:
@@ -173,7 +173,7 @@ class AIRandomForestEngine:
     def _train_from_csvs(self):
         accuracies = []
 
-        # 1. Train Draw Model on 2,000 samples
+        #  training each model  on 2000 samples
         try:
             p_draw = os.path.join(DATASET_DIR, "draw_decision_dataset.csv")
             if os.path.exists(p_draw):
@@ -189,7 +189,7 @@ class AIRandomForestEngine:
         except Exception as e:
             print(f"Draw Model training notice: {e}")
 
-        # 2. Train Discard Model on 2,000 samples
+        
         try:
             p_disc = os.path.join(DATASET_DIR, "discard_decision_dataset.csv")
             if os.path.exists(p_disc):
@@ -205,7 +205,7 @@ class AIRandomForestEngine:
         except Exception as e:
             print(f"Discard Model training notice: {e}")
 
-        # 3. Train Knock Model on 2,000 samples with clean 10-feature schema
+       
         try:
             p_knock = os.path.join(DATASET_DIR, "knock_gin_decision_dataset.csv")
             if os.path.exists(p_knock):
@@ -227,7 +227,7 @@ class AIRandomForestEngine:
         else:
             self.accuracy = 92.5
 
-        # Cache trained models for immediate startup next time
+       
         try:
             os.makedirs(os.path.dirname(MODEL_CACHE_PATH), exist_ok=True)
             with open(MODEL_CACHE_PATH, "wb") as f:
@@ -259,7 +259,7 @@ class AIRandomForestEngine:
         adj1 = sum(1 for c in hand_cards if c[0] == top_suit and abs(int(c[1:]) - top_num) == 1)
         adj2 = sum(1 for c in hand_cards if c[0] == top_suit and abs(int(c[1:]) - top_num) == 2)
 
-        # Tactical rule: Taking top discard completes or directly extends a meld
+        
         if dw_gain >= 8 or (same_num >= 2 and dw_gain > 0) or (adj1 >= 2 and dw_gain > 0):
             return True
 
@@ -274,7 +274,7 @@ class AIRandomForestEngine:
             top_num, same_num, adj1, adj2, dw_gain
         ]])
         pred = bool(self.draw_model.predict(features)[0] == 1)
-        # Protect against drawing useless deadwood
+        
         return pred and (dw_gain > 0 or same_num >= 1 or adj1 >= 1)
 
     def predict_discard(self, hand_cards: list, turn_num: int) -> str:
@@ -312,18 +312,18 @@ class AIRandomForestEngine:
 
             ml_pred = self.discard_model.predict(features)[0] if self.discard_trained else 0
 
-            # Strategic discard evaluation:
+          
             score = 0
-            # 1. Never break a formed meld if avoidable
+            
             if card_in_set or card_in_seq:
                 score -= 5000
-            # 2. Strongly prefer leaving minimal deadwood
+            
             score += (100 - dw_after) * 25
-            # 3. Discard unmelded high cards (K, Q, J) over low cards
+            
             score += min(c_num, 10) * 4
-            # 4. Retain pairs and connectors that have high chance of melding
+           
             score -= (same_num * 12 + adj1 * 8)
-            # 5. Reinforce with ML classification
+           
             score += ml_pred * 40
 
             if score > best_score:
@@ -336,9 +336,9 @@ class AIRandomForestEngine:
         if real_deadwood > 10:
             return False
         if real_deadwood == 0:
-            return True  # Always trigger GIN immediately
+            return True  
         if real_deadwood <= 4:
-            return True  # Strong knock, very difficult to undercut
+            return True 
 
         if not self.knock_trained:
             return real_deadwood <= 7
@@ -408,29 +408,27 @@ class Hands:
         suit_order = {'S': 0, 'H': 1, 'C': 2, 'D': 3}
 
         if mode == "RANK":
-            # Pure rank sort in ascending order (1 to 13), secondary by suit
+            
             self.__cards.sort(key=lambda c: (int(c[1:]), suit_order.get(c[0], 0)))
             return list(self.__cards)
 
         elif mode == "RUNS":
-            # Group strictly by Suit, and order by Rank within each suit (Spades, Hearts, Clubs, Diamonds)
-            # This makes all potential and completed runs/sequences immediately obvious!
+          
             self.__cards.sort(key=lambda c: (suit_order.get(c[0], 0), int(c[1:])))
             return list(self.__cards)
 
         elif mode == "SETS":
-            # Group cards by Rank so pairs, 3-of-a-kinds, and 4-of-a-kinds are side-by-side
+           
             rank_counts = {}
             for c in self.__cards:
                 r = int(c[1:])
                 rank_counts[r] = rank_counts.get(r, 0) + 1
-            # Sort by frequency (highest counts first: sets, then pairs, then singles), then rank, then suit
+            
             self.__cards.sort(key=lambda c: (-rank_counts[int(c[1:])], int(c[1:]), suit_order.get(c[0], 0)))
             return list(self.__cards)
 
-        else:  # "AUTO"
-            # Optimal meld sorting: finds optimal meld configuration (minimizing deadwood)
-            # Puts melded cards first (Sets and Runs), then unmelded deadwood sorted by rank
+        else:  
+     
             v_sets1, inv_sets1 = self.__sorter.find_runs(self.__cards)
             rem1 = [c for grp in inv_sets1.values() for c in grp]
             v_seqs1, inv_seqs1 = self.__sorter.find_suits(rem1)
@@ -477,7 +475,7 @@ class DiscardPile:
         return list(self.__cards)
 
     def take_all_except_top(self) -> list:
-        """Returns all cards except the current top upcard, removing them from pile."""
+        """ returns every card except the top card  and removes them from the pile"""
         if len(self.__cards) <= 1:
             return []
         top_card = self.__cards[-1]
@@ -490,7 +488,7 @@ class DiscardPile:
 
 
 class Play:
-    """Game logic and turn controller for Gin Rummy."""
+    
     def __init__(self):
         self.ai_engine = AIRandomForestEngine()
         self.user_hand = Hands()
@@ -504,7 +502,7 @@ class Play:
         self.start_new_round()
 
     def start_new_round(self):
-        """Initializes a fresh round with a completely new, shuffled 52-card deck."""
+        
         self.deck = Deck(auto_shuffle=True)
         self.user_hand = Hands()
         self.ai_hand = Hands()
@@ -525,7 +523,7 @@ class Play:
         self.round_over = False
 
     def recycle_discard_into_deck(self) -> bool:
-        """Recycles discarded cards (except active upcard) back into the deck and shuffles."""
+        
         recycled = self.discard_pile.take_all_except_top()
         if recycled:
             self.deck.recycle_cards(recycled)
@@ -566,7 +564,7 @@ class Play:
             self.status_msg = "AI is thinking (Running Random Forest)..."
 
     def handle_user_knock(self, discard_card: str = None):
-        """Handles user Knock or Gin. Discards specified or optimal card first if in DISCARD phase."""
+        """ lets the player knock or call gin. throws card if still in discard phase """
         if self.current_turn != "USER" or self.round_over:
             return
 
@@ -613,7 +611,7 @@ class Play:
         ai_cards = self.ai_hand.get_cards()
         top_disc = self.discard_pile.top()
 
-        # 1. Random Forest Draw Decision
+        """ random forest decisions"""
         take_disc = self.ai_engine.predict_draw(self.turn_number, self.deck_remaining, ai_cards, top_disc)
         if take_disc and top_disc:
             self.ai_hand.put_in_hand(self.discard_pile.take())
@@ -627,21 +625,20 @@ class Play:
             elif top_disc:
                 self.ai_hand.put_in_hand(self.discard_pile.take())
 
-        # 2. Random Forest Discard Decision
+        
         ai_cards_after_draw = self.ai_hand.get_cards()
         discard_choice = self.ai_engine.predict_discard(ai_cards_after_draw, self.turn_number)
         if discard_choice:
             self.ai_hand.remove_from_hand(discard_choice)
             self.discard_pile.put(discard_choice)
 
-        # 3. Random Forest Strategy Sort
         sort_strat = self.ai_engine.predict_sort_strategy(self.ai_hand.get_cards(), self.turn_number)
         self.ai_hand.sort_cards_by_mode(sort_strat)
 
-        # 4. Check AI Deadwood after discard
+   
         ai_dw = self.ai_hand.calculate_deadwood()
 
-        # 5. Execute GIN immediately if AI Deadwood == 0
+        
         if ai_dw == 0:
             user_dw = self.user_hand.calculate_deadwood()
             bonus = user_dw + 25
@@ -650,7 +647,7 @@ class Play:
             self.round_over = True
             return
 
-        # 6. Execute Knock if AI Deadwood <= 10 and Model approves
+        
         if self.ai_engine.predict_knock(ai_dw, self.ai_hand.get_cards(), self.turn_number, self.deck_remaining):
             user_dw = self.user_hand.calculate_deadwood()
             if ai_dw < user_dw:

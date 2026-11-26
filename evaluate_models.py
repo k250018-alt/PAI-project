@@ -1,6 +1,6 @@
 """
 evaluate_models.py
-Evaluation script for the Gin Rummy AI Random Forest models.
+
 
 Runs:
   1. Accuracy and baseline comparisons
@@ -15,10 +15,10 @@ import random
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use('Agg')  # Non-interactive backend
+matplotlib.use('Agg')  
 import matplotlib.pyplot as plt
 
-# Add paths
+
 sys.path.append(os.path.join(os.path.dirname(__file__), "gin rummy"))
 sys.path.append(os.path.join(os.path.dirname(__file__), "model"))
 
@@ -34,12 +34,10 @@ os.makedirs(RESULTS_DIR, exist_ok=True)
 ALL_CARDS = [f"{s}{n}" for s in "CDSH" for n in range(1, 14)]
 
 
-# =========================================================
-# SECTION 1: EVALUATION METRICS
-# =========================================================
+
 
 def precision_recall_f1(y_true, y_pred, pos_label=1):
-    """Calculate precision, recall, F1 for a given positive label."""
+    
     tp = sum(1 for t, p in zip(y_true, y_pred) if t == pos_label and p == pos_label)
     fp = sum(1 for t, p in zip(y_true, y_pred) if t != pos_label and p == pos_label)
     fn = sum(1 for t, p in zip(y_true, y_pred) if t == pos_label and p != pos_label)
@@ -50,13 +48,13 @@ def precision_recall_f1(y_true, y_pred, pos_label=1):
 
 
 def accuracy(y_true, y_pred):
-    """Simple accuracy percentage."""
+    
     correct = sum(1 for t, p in zip(y_true, y_pred) if t == p)
     return round(correct / len(y_true) * 100, 1) if len(y_true) > 0 else 0.0
 
 
 def balanced_accuracy(y_true, y_pred):
-    """Balanced accuracy = mean of per-class recall."""
+    
     classes = sorted(set(y_true))
     recalls = []
     for cls in classes:
@@ -67,7 +65,7 @@ def balanced_accuracy(y_true, y_pred):
 
 
 def confusion_matrix(y_true, y_pred, labels):
-    """Build a confusion matrix as a 2D numpy array."""
+    """ confusion matrix as a 2D numpy array."""
     n = len(labels)
     label_map = {l: i for i, l in enumerate(labels)}
     cm = np.zeros((n, n), dtype=int)
@@ -78,7 +76,7 @@ def confusion_matrix(y_true, y_pred, labels):
 
 
 def plot_confusion_matrix(cm, labels, title, filename):
-    """Plot and save a confusion matrix as a PNG."""
+    """ save a confusion matrix as a PNG."""
     fig, ax = plt.subplots(figsize=(6, 5))
     im = ax.imshow(cm, cmap='Greens', interpolation='nearest')
     ax.set_xticks(range(len(labels)))
@@ -89,7 +87,7 @@ def plot_confusion_matrix(cm, labels, title, filename):
     ax.set_ylabel('Actual', fontsize=12, fontweight='bold')
     ax.set_title(title, fontsize=14, fontweight='bold', pad=15)
 
-    # Add text annotations
+    
     for i in range(len(labels)):
         for j in range(len(labels)):
             color = 'white' if cm[i, j] > cm.max() * 0.6 else 'black'
@@ -104,7 +102,7 @@ def plot_confusion_matrix(cm, labels, title, filename):
 
 def plot_feature_importance(features, importances, title, filename, top_n=15):
     """Plot feature importance bar chart."""
-    # Sort by importance
+    
     indices = np.argsort(importances)[::-1][:top_n]
     top_features = [features[i] for i in indices]
     top_importances = [importances[i] for i in indices]
@@ -118,7 +116,7 @@ def plot_feature_importance(features, importances, title, filename, top_n=15):
     ax.set_xlabel('Relative Importance (Info Gain Contribution)', fontsize=11)
     ax.set_title(title, fontsize=14, fontweight='bold', pad=15)
 
-    # Add value labels
+    
     for bar, val in zip(bars, top_importances):
         ax.text(bar.get_width() + 0.002, bar.get_y() + bar.get_height()/2,
                 f'{val:.3f}', va='center', fontsize=9)
@@ -131,8 +129,8 @@ def plot_feature_importance(features, importances, title, filename, top_n=15):
 
 def estimate_feature_importance(model, X, y, feature_names):
     """
-    Permutation-based feature importance:
-    For each feature, shuffle it and measure accuracy drop.
+    
+    for each feature, shuffle it and measure accuracy drop.
     """
     base_acc = accuracy(y, model.predict(X))
     importances = []
@@ -141,17 +139,15 @@ def estimate_feature_importance(model, X, y, feature_names):
         np.random.shuffle(X_perm[:, i])
         perm_acc = accuracy(y, model.predict(X_perm))
         importances.append(max(0, (base_acc - perm_acc) / 100.0))
-    # Normalize
+    
     total = sum(importances) if sum(importances) > 0 else 1
     return [imp / total for imp in importances]
 
 
-# =========================================================
-# SECTION 2: EVALUATE ALL MODELS
-# =========================================================
 
+   # model evaluation s
 def evaluate_draw_model():
-    """Evaluate Draw Decision model with baselines."""
+    
     print("\n" + "=" * 60)
     print("DRAW MODEL EVALUATION")
     print("=" * 60)
@@ -165,16 +161,16 @@ def evaluate_draw_model():
     X_train, X_test = X[:split], X[split:]
     y_train, y_test = y[:split], y[split:]
 
-    # Train model
+    
     model = Randomforest(min_split=4, depth=8, N_trees=10)
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
 
-    # Baselines
-    baseline_always_deck = [0] * len(y_test)  # Always draw from deck
-    baseline_dw_drop = [1 if row[-1] > 0 else 0 for row in X_test]  # Take if deadwood drops
+    
+    baseline_always_deck = [0] * len(y_test)  
+    baseline_dw_drop = [1 if row[-1] > 0 else 0 for row in X_test]  
 
-    # Metrics
+    
     rf_acc = accuracy(y_test, y_pred)
     rf_p, rf_r, rf_f1 = precision_recall_f1(y_test, y_pred, pos_label=1)
     bl1_acc = accuracy(y_test, baseline_always_deck)
@@ -184,12 +180,11 @@ def evaluate_draw_model():
     print(f"  Baseline (always deck): Acc={bl1_acc}%")
     print(f"  Baseline (dw drops):    Acc={bl2_acc}%")
 
-    # Confusion matrix
+    
     cm = confusion_matrix(y_test, y_pred, [0, 1])
     plot_confusion_matrix(cm, ['Draw Deck', 'Take Discard'],
                           'Draw Model — Confusion Matrix', 'draw_confusion_matrix.png')
 
-    # Feature importance
     importances = estimate_feature_importance(model, X_test, y_test, feature_names)
     plot_feature_importance(feature_names, importances,
                             'Draw Model — Feature Importance', 'draw_feature_importance.png')
@@ -204,7 +199,7 @@ def evaluate_draw_model():
 
 
 def evaluate_discard_model():
-    """Evaluate Discard Decision model with baselines."""
+    
     print("\n" + "=" * 60)
     print("DISCARD MODEL EVALUATION")
     print("=" * 60)
@@ -218,19 +213,18 @@ def evaluate_discard_model():
     X_train, X_test = X[:split], X[split:]
     y_train, y_test = y[:split], y[split:]
 
-    # Train model
+    
     model = Randomforest(min_split=4, depth=8, N_trees=10)
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
 
-    # Baselines
-    # Random baseline
+    
     rng = random.Random(42)
     baseline_random = [rng.randint(0, 1) for _ in y_test]
-    # Highest card baseline: label 1 if card_number is highest in its group
-    baseline_highest = [1 if row[3] >= 10 else 0 for row in X_test]  # card_number column
-    # Lowest DW baseline: label 1 if deadwood_reduction is max
-    baseline_lowest_dw = [1 if row[9] > 0 else 0 for row in X_test]  # deadwood_reduction column
+    
+    baseline_highest = [1 if row[3] >= 10 else 0 for row in X_test]  
+    
+    baseline_lowest_dw = [1 if row[9] > 0 else 0 for row in X_test]  
 
     rf_acc = accuracy(y_test, y_pred)
     bl_rand_acc = accuracy(y_test, baseline_random)
@@ -242,12 +236,12 @@ def evaluate_discard_model():
     print(f"  Baseline (highest card):    Acc={bl_high_acc}%")
     print(f"  Baseline (lowest deadwood): Acc={bl_low_dw_acc}%")
 
-    # Confusion matrix
+    
     cm = confusion_matrix(y_test, y_pred, [0, 1])
     plot_confusion_matrix(cm, ['Not Best', 'Best Discard'],
                           'Discard Model — Confusion Matrix', 'discard_confusion_matrix.png')
 
-    # Feature importance
+    
     importances = estimate_feature_importance(model, X_test, y_test, feature_names)
     plot_feature_importance(feature_names, importances,
                             'Discard Model — Feature Importance', 'discard_feature_importance.png')
@@ -259,7 +253,7 @@ def evaluate_discard_model():
 
 
 def evaluate_knock_model():
-    """Evaluate Knock/Gin Decision model with baselines."""
+    
     print("\n" + "=" * 60)
     print("KNOCK/GIN MODEL EVALUATION")
     print("=" * 60)
@@ -274,16 +268,16 @@ def evaluate_knock_model():
     X_train, X_test = X[:split], X[split:]
     y_train, y_test = y[:split], y[split:]
 
-    # Train model
+    
     model = Randomforest(min_split=4, depth=8, N_trees=10)
     model.fit(X_train, y_train)
     y_pred = model.predict(X_test)
 
-    # Baselines
-    # Always knock when allowed (dw <= 10)
+    
+    
     baseline_always_knock = []
     for row in X_test:
-        dw = row[2]  # my_deadwood column
+        dw = row[2]  
         if dw == 0:
             baseline_always_knock.append(2)
         elif dw <= 10:
@@ -296,7 +290,7 @@ def evaluate_knock_model():
     bl_acc = accuracy(y_test, baseline_always_knock)
     bl_bal_acc = balanced_accuracy(y_test, baseline_always_knock)
 
-    # Per-class F1 for macro F1
+    
     classes = sorted(set(y_test))
     f1_scores = []
     for cls in classes:
@@ -313,7 +307,7 @@ def evaluate_knock_model():
     print(f"\n  Random Forest:            Acc={rf_acc}%  BalAcc={rf_bal_acc}%  MacroF1={macro_f1}%")
     print(f"  Baseline (always knock):  Acc={bl_acc}%  BalAcc={bl_bal_acc}%  MacroF1={bl_macro_f1}%")
 
-    # Confusion matrix
+    
     label_names = ['Continue', 'Knock', 'Gin']
     actual_labels = sorted(set(y_test) | set(y_pred))
     actual_names = [label_names[i] if i < len(label_names) else str(i) for i in actual_labels]
@@ -321,7 +315,7 @@ def evaluate_knock_model():
     plot_confusion_matrix(cm, actual_names,
                           'Knock/Gin Model — Confusion Matrix', 'knock_confusion_matrix.png')
 
-    # Feature importance
+    
     importances = estimate_feature_importance(model, X_test, y_test, feature_names)
     plot_feature_importance(feature_names, importances,
                             'Knock/Gin Model — Feature Importance', 'knock_feature_importance.png')
@@ -334,9 +328,7 @@ def evaluate_knock_model():
     }
 
 
-# =========================================================
-# SECTION 3: WIN-RATE SIMULATION
-# =========================================================
+
 
 class RandomPlayer:
     """Baseline: random draw, random discard, never knocks."""
@@ -347,11 +339,11 @@ class RandomPlayer:
         return random.choice(hand) if hand else None
 
     def should_knock(self, hand):
-        return False  # Never knocks
+        return False  
 
 
 class GreedyPlayer:
-    """Baseline: always minimizes deadwood greedily, always knocks when allowed."""
+    
     def choose_draw(self, hand, top_discard, deck_size):
         if not top_discard:
             return False
@@ -371,7 +363,7 @@ class GreedyPlayer:
 
 
 class RFPlayer:
-    """The AI Random Forest player (same logic as the game)."""
+    
     def __init__(self):
         self.engine = AIRandomForestEngine()
         self.turn = 1
@@ -402,7 +394,7 @@ def simulate_game(player1, player2, max_turns=50):
 
     for turn in range(max_turns):
         for player_idx, (player, hand) in enumerate([(player1, hand1), (player2, hand2)]):
-            # Draw
+            
             top_disc = discard_pile[-1] if discard_pile else None
             take_disc = player.choose_draw(hand, top_disc, len(deck))
 
@@ -412,7 +404,7 @@ def simulate_game(player1, player2, max_turns=50):
                 if deck:
                     hand.append(deck.pop())
                 elif discard_pile:
-                    # Recycle
+                    
                     top = discard_pile.pop()
                     random.shuffle(discard_pile)
                     deck = discard_pile
@@ -424,14 +416,14 @@ def simulate_game(player1, player2, max_turns=50):
                 else:
                     continue
 
-            # Discard
+            
             if len(hand) > 10:
                 disc = player.choose_discard(hand)
                 if disc and disc in hand:
                     hand.remove(disc)
                     discard_pile.append(disc)
 
-            # Check knock/gin
+            
             dw = Sorter.calculate_cards_deadwood(hand)
             if player.should_knock(hand) and dw <= 10:
                 opp_hand = hand2 if player_idx == 0 else hand1
@@ -450,7 +442,7 @@ def simulate_game(player1, player2, max_turns=50):
                     else:
                         return 0, score, opp_dw, dw, turn + 1
                 else:
-                    # Undercut
+                    
                     score = (dw - opp_dw) + 25
                     if player_idx == 0:
                         return 0, score, dw, opp_dw, turn + 1
@@ -460,7 +452,7 @@ def simulate_game(player1, player2, max_turns=50):
         if hasattr(player1, 'turn'):
             player1.turn += 1
 
-    # Timeout: compare deadwood
+   
     dw1 = Sorter.calculate_cards_deadwood(hand1)
     dw2 = Sorter.calculate_cards_deadwood(hand2)
     if dw1 < dw2:
@@ -524,7 +516,7 @@ def run_win_rate_simulation(n_games=1000):
         print(f"    Avg AI Deadwood: {avg_ai_dw}  |  Avg {opponent_name} Deadwood: {avg_opp_dw}")
         print(f"    Avg Turns/Game: {avg_turns}")
 
-    # Plot win-rate comparison chart
+    
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 
     for ax_idx, (opp_name, data) in enumerate(results.items()):
@@ -547,9 +539,7 @@ def run_win_rate_simulation(n_games=1000):
     return results
 
 
-# =========================================================
-# SECTION 4: GENERATE SUMMARY REPORT
-# =========================================================
+
 
 def generate_summary_report(draw_results, discard_results, knock_results, winrate_results):
     """Generate a text summary report."""
@@ -601,9 +591,7 @@ def generate_summary_report(draw_results, discard_results, knock_results, winrat
     print(f"\n  Summary report saved: {report_path}")
 
 
-# =========================================================
-# MAIN
-# =========================================================
+
 
 if __name__ == "__main__":
     print("=" * 60)

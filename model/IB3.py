@@ -12,7 +12,7 @@ class ID3(Alogrothm):
         self._min_split = min_split
         pass
     def entropy(self,y):
-        #calculate entropy
+        # entropy calc
         if len(y) <=1:
             return 0
         totalcount = np.bincount(y)
@@ -21,14 +21,14 @@ class ID3(Alogrothm):
             return 0
         return -np.sum(prob*np.log2(prob))
     def info_gain(self,prev_y , current_y):
-        #caluculate the info gain
+        #calc info gain
         cond_entopy =0
         for y in current_y:
             cond_entopy += self.entropy(y)*len(y)/len(prev_y)
         info_gain = self.entropy(prev_y)-cond_entopy
         return info_gain
     def divide(self,X,Y,split_value,split_atr):
-        #divide the data into branches
+        #ddata divided into branches
         cloumn_split = X[:,split_atr]
         if split_value is None or (isinstance(split_value,float) and np.isnan(split_value)):
             return X[:0], Y[:0], X, Y

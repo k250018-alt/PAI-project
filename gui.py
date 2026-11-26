@@ -19,7 +19,7 @@ WIDTH, HEIGHT = 1300, 720
 SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Gin Rummy AI")
 
-# colors for the green table
+# colors for  green table
 BG_DARK = (0, 100, 0)
 BG_LIGHT = (34, 139, 34)
 BG_FELT = (15, 120, 15)
@@ -42,7 +42,7 @@ CARD_THEMES = [
     ("Traditional", os.path.join(BASE_DIR, "CuteCards - asset pack 0.1update", "CuteCards - asset pack", "updated-card-2026.png")),
 ]
 
-# cache for background so we don't redraw every frame
+
 _FELT_CACHE = {}
 
 def draw_felt_background(surface, width, height):
@@ -58,7 +58,7 @@ def draw_felt_background(surface, width, height):
                 cx, cy = x + offset, y
                 pts = [(cx, cy - 4), (cx + 4, cy), (cx, cy + 4), (cx - 4, cy)]
                 pygame.draw.polygon(bg, pattern_color, pts)
-        # darker edges effect
+        
         for edge_w in range(60):
             alpha = int(40 * (1 - edge_w / 60))
             edge_surf = pygame.Surface((width, height), pygame.SRCALPHA)
@@ -86,7 +86,7 @@ class SoundManager:
                 except Exception:
                     pass
 
-        # background music
+        
         bgm_path = os.path.join(BASE_DIR, "assets", "sounds", "bgm_chill_lofi.wav")
         self.bgm_playing = False
         if os.path.exists(bgm_path):
@@ -116,7 +116,7 @@ class SoundManager:
 
 
 class CardAnimation:
-    # animates a card flying from one place to another
+  
     def __init__(self, card_code, start_pos, end_pos, duration_ms=220, is_face_up=True):
         self.card_code = card_code
         self.start_pos = start_pos
@@ -138,7 +138,7 @@ class CardAnimation:
 
 
 class ScreenShake:
-    # shakes the screen when someone knocks or gets gin
+    
     def __init__(self):
         self.duration_ms = 0
         self.intensity = 0
@@ -169,7 +169,7 @@ class SpriteSheetLoader:
         if os.path.exists(path):
             sheet = pygame.image.load(path).convert_alpha()
             if is_traditional:
-                # Traditional sheet layout: rows = H, S, D, C
+              
                 sheet_w, sheet_h = sheet.get_size()
                 card_w = sheet_w // 15
                 card_h = sheet_h // 6
@@ -187,7 +187,7 @@ class SpriteSheetLoader:
                 back_surf.blit(sheet, (0, 0), back_rect)
                 self.card_back = pygame.transform.smoothscale(back_surf, (75, 108))
             else:
-                # CuteCards layout: rows = C, D, S, H
+                
                 suit_map = {0: 'C', 1: 'D', 2: 'S', 3: 'H'}
                 card_w, card_h = 100, 144
                 for row, suit in suit_map.items():
@@ -379,10 +379,10 @@ class GinRummyGUI:
         running = True
         game_surf = pygame.Surface((WIDTH, HEIGHT))
 
-        # drag and drop state variables
+        
         dragging = False
         drag_card_code = None
-        drag_source = None    # "hand", "deck", or "discard"
+        drag_source = None   
         drag_origin = (0, 0)
         drag_offset = (0, 0)
         drag_is_face_up = True
@@ -393,7 +393,7 @@ class GinRummyGUI:
             m_pos = pygame.mouse.get_pos()
             draw_felt_background(game_surf, WIDTH, HEIGHT)
 
-            # calculate deadwood
+            
             cards = self.game.user_hand.sort_cards_by_mode(self.game.user_sort_mode)
             if len(cards) == 11 and self.game.current_phase == "DISCARD":
                 best_disc, user_dw = self.game.user_hand.get_best_knock_discard()
@@ -401,7 +401,7 @@ class GinRummyGUI:
                 user_dw = self.game.user_hand.calculate_deadwood()
                 best_disc = None
 
-            # buttons
+            
             btn_surrender = pygame.Rect(30, HEIGHT - 70, 140, 45)
             btn_theme = pygame.Rect(WIDTH - 390, 15, 215, 36)
             btn_sort = pygame.Rect(WIDTH - 160, 15, 130, 36)
@@ -415,7 +415,7 @@ class GinRummyGUI:
             draw_button(game_surf, f"SORT: {self.game.user_sort_mode}", btn_sort, BTN_DARK, m_pos)
             draw_button(game_surf, music_icon, btn_music_game, (60, 60, 70), m_pos)
 
-            # show knock/gin button only when player can knock
+            
             can_knock = (self.game.current_turn == "USER" and
                          self.game.current_phase == "DISCARD" and
                          user_dw <= 10 and
@@ -428,7 +428,7 @@ class GinRummyGUI:
             if self.game.round_over:
                 draw_button(game_surf, "NEXT ROUND", btn_next, BTN_GREEN, m_pos)
 
-            # draw deck and discard pile slots
+            
             deck_rect = pygame.Rect(WIDTH // 2 - 90, HEIGHT // 2 - 54, 75, 108)
             disc_rect = pygame.Rect(WIDTH // 2 + 15, HEIGHT // 2 - 54, 75, 108)
             pygame.draw.rect(game_surf, SLOT_BG, deck_rect, border_radius=8)
@@ -445,7 +445,7 @@ class GinRummyGUI:
             if top_disc and not (dragging and drag_source == "discard"):
                 game_surf.blit(self.current_loader.get_card(top_disc), disc_rect.topleft)
 
-            # AI hand - shown face down unless round is over
+            
             ai_cards = self.game.ai_hand.get_cards()
             total_ai_w = (len(ai_cards) - 1) * 38 + 75 if ai_cards else 75
             start_x_ai = (WIDTH - total_ai_w) // 2
@@ -453,7 +453,7 @@ class GinRummyGUI:
                 card_img = self.current_loader.get_card(code) if self.game.round_over else self.current_loader.card_back
                 game_surf.blit(card_img, (start_x_ai + i * 38, 35))
 
-            # player hand
+            
             card_rects = []
             total_player_w = (len(cards) - 1) * 52 + 75 if cards else 75
             start_x = (WIDTH - total_player_w) // 2
@@ -463,7 +463,7 @@ class GinRummyGUI:
                     game_surf.blit(self.current_loader.get_card(code), rect.topleft)
                 card_rects.append((rect, code))
 
-            # highlight drop zones while dragging
+            
             if dragging:
                 if drag_source == "hand" and self.game.current_phase == "DISCARD":
                     highlight = pygame.Surface((75 + 10, 108 + 10), pygame.SRCALPHA)
@@ -484,7 +484,7 @@ class GinRummyGUI:
                         return_glow.fill((255, 215, 0, 80))
                         game_surf.blit(return_glow, (disc_rect.x - 5, disc_rect.y - 5))
 
-            # draw flying card animations
+          
             for anim in self.active_animations[:]:
                 anim_pos = anim.get_pos()
                 card_img = self.current_loader.get_card(anim.card_code) if anim.is_face_up else self.current_loader.card_back
@@ -495,7 +495,7 @@ class GinRummyGUI:
                 if anim.finished:
                     self.active_animations.remove(anim)
 
-            # draw card being dragged on top of everything
+            
             if dragging:
                 drag_x = m_pos[0] - drag_offset[0]
                 drag_y = m_pos[1] - drag_offset[1]
@@ -505,7 +505,7 @@ class GinRummyGUI:
                 game_surf.blit(shadow, (drag_x + 6, drag_y + 6))
                 game_surf.blit(card_img, (drag_x, drag_y))
 
-            # HUD - scores and info at top
+            
             hud = FONT_MED.render(
                 f"YOU: {self.game.user_score} PTS | AI: {self.game.ai_score} PTS | Deck: {self.game.deck_remaining} | AI Acc: {self.game.ai_engine.accuracy:.1f}%",
                 True, GOLD
@@ -528,7 +528,7 @@ class GinRummyGUI:
             game_surf.blit(dw_txt, (30, 42))
             game_surf.blit(msg, (WIDTH // 2 - msg.get_width() // 2, HEIGHT - 220))
 
-            # gin celebration banner
+            
             if pygame.time.get_ticks() < self.gin_celebration_ticks:
                 gin_banner = pygame.Rect(WIDTH // 2 - 250, HEIGHT // 2 - 50, 500, 100)
                 pygame.draw.rect(game_surf, (20, 20, 25, 230), gin_banner, border_radius=16)
@@ -536,19 +536,19 @@ class GinRummyGUI:
                 t_gin = FONT_TITLE.render("* GIN! +25 BONUS *", True, GOLD)
                 game_surf.blit(t_gin, (WIDTH // 2 - t_gin.get_width() // 2, HEIGHT // 2 - 25))
 
-            # apply screen shake
+         
             offset_x, offset_y = self.shake.get_offset()
             SCREEN.fill((0, 0, 0))
             SCREEN.blit(game_surf, (offset_x, offset_y))
             pygame.display.flip()
 
-            # check if someone reached 100 points
+            
             if self.game.round_over and (self.game.user_score >= 100 or self.game.ai_score >= 100):
                 pygame.time.delay(1000)
                 show_game_over_dialog(self.game.user_score, self.game.ai_score)
                 return
 
-            # AI takes its turn
+            
             if self.game.current_turn == "AI" and not self.game.round_over:
                 pygame.time.delay(500)
                 ai_cards = self.game.ai_hand.get_cards()
@@ -576,7 +576,7 @@ class GinRummyGUI:
                         self.sounds.play("knock")
                         self.shake.start(duration_ms=450, intensity=12)
 
-            # handle mouse events for drag and drop
+            
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
@@ -607,7 +607,7 @@ class GinRummyGUI:
                             self.shake.start(duration_ms=450, intensity=12)
                         self.game.handle_user_knock(best_disc)
 
-                    # drag from player hand during discard phase
+                    
                     elif (self.game.current_turn == "USER" and not self.game.round_over
                           and self.game.current_phase == "DISCARD"):
                         for rect, code in reversed(card_rects):
@@ -620,7 +620,7 @@ class GinRummyGUI:
                                 drag_is_face_up = True
                                 break
 
-                    # drag from deck or discard during draw phase
+                    
                     elif (self.game.current_turn == "USER" and not self.game.round_over
                           and self.game.current_phase == "DRAW"):
                         if deck_rect.collidepoint(click_pos) and self.game.deck_remaining > 0:
@@ -652,7 +652,7 @@ class GinRummyGUI:
                                                   disc_rect.topleft, 120, is_face_up=True))
                                 self.game.handle_user_discard(drag_card_code)
                             else:
-                                # snap card back to hand
+                               
                                 self.active_animations.append(
                                     CardAnimation(drag_card_code, (drop_x, drop_y),
                                                   drag_origin, 120, is_face_up=True))

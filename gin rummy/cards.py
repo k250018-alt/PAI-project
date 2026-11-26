@@ -57,13 +57,13 @@ class Deck:
         return len(self.__deck) == 0
 
     def recycle_cards(self, cards: list):
-        """Adds discarded/recycled cards back into the deck and shuffles them."""
+        """discarded  and recyled cards are  shuffle and added back into deck"""
         if cards:
             self.__deck.extend(cards)
             self.shuffle()
 
     def restock_deck(self, cards):
-        """Restocks the deck excluding cards currently in play, then shuffles."""
+        """  restock deck excluding the caards currently in use and shuffles them"""
         self._build_deck()
         self.__deck = [card for card in self.__deck if card not in cards]
         self.shuffle()
@@ -71,4 +71,4 @@ class Deck:
     def reset(self):
         """Re-initializes all 52 cards and shuffles."""
         self._build_deck()
-        self.shuffle()
+        self.shuffle()

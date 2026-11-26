@@ -1,6 +1,5 @@
-# generate_calculation_visuals.py
-# Makes charts and diagrams showing how the Random Forest makes decisions
-# Generates 3 figures: entropy curve, ensemble voting, and discard scoring
+
+#3 figures: entropy curve, ensemble voting, and discard scoring
 
 import os
 import sys
